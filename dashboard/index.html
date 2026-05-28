@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Música IA - Generador Musical</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        .tab-active {
+            border-bottom: 3px solid #8b5cf6;
+            color: #8b5cf6;
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen text-white">
+    <nav class="bg-black/30 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-xl font-bold">Música IA</h1>
+                </div>
+                <div id="status-indicator" class="flex items-center gap-2 text-sm">
+                    <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                    <span>API Conectada</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <div class="mb-6 flex gap-2 border-b border-white/10">
+            <button onclick="showTab('train')" id="tab-train" class="px-6 py-3 font-medium tab-active transition-colors hover:text-purple-400">
+                🎤 Entrenar Modelo
+            </button>
+            <button onclick="showTab('generate')" id="tab-generate" class="px-6 py-3 font-medium text-gray-400 transition-colors hover:text-purple-400">
+                🎵 Generar Canción
+            </button>
+            <button onclick="showTab('restyle')" id="tab-restyle" class="px-6 py-3 font-medium text-gray-400 transition-colors hover:text-purple-400">
+                🔄 Re-estilizar
+            </button>
+            <button onclick="showTab('outputs')" id="tab-outputs" class="px-6 py-3 font-medium text-gray-400 transition-colors hover:text-purple-400">
+                📁 Outputs
+            </button>
+        </div>
+
+        <div id="content-train">
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <span>📤</span> Subir Canciones para Entrenar
+                    </h2>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Nombre del Dataset</label>
+                        <input type="text" id="dataset-name" placeholder="bad_bunny_voice" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500 placeholder-gray-400">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Tipo de Entrenamiento</label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="train-type" value="voice" checked class="accent-purple-600">
+                                <span>Voz</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="train-type" value="style" class="accent-purple-600">
+                                <span>Estilo</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="train-type" value="both" class="accent-purple-600">
+                                <span>Ambos</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="border-2 border-dashed border-white/20 rounded-lg p-6 text-center">
+                        <input type="file" id="file-input" multiple accept=".mp3,.wav,.flac,.m4a" class="block w-full text-sm text-white bg-white/10 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white file:cursor-pointer hover:file:bg-purple-700">
+                        <p class="text-gray-400 text-sm mt-3">MP3, WAV, FLAC, M4A • Mínimo 3 archivos</p>
+                        <p id="file-count" class="text-purple-400 mt-2 font-medium">0 archivos seleccionados</p>
+                    </div>
+
+                    <div id="file-list" class="mt-4 space-y-2"></div>
+
+                    <button onclick="uploadAndTrain()" id="btn-train" class="w-full mt-6 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed py-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-2" disabled>
+                        <span>🚀</span> Entrenar Modelo
+                    </button>
+                </div>
+
+                <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <span>📊</span> Progreso del Entrenamiento
+                    </h2>
+                    <div id="train-progress" class="hidden">
+                        <div class="mb-4">
+                            <div class="flex justify-between text-sm mb-2">
+                                <span id="train-status">Preparando...</span>
+                                <span id="train-percent">0%</span>
+                            </div>
+                            <div class="h-3 bg-white/10 rounded-full overflow-hidden">
+                                <div id="train-bar" class="progress-bar h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div id="train-info" class="text-sm text-gray-400"></div>
+                    </div>
+                    <div id="train-idle" class="text-center py-12 text-gray-500">
+                        <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        <p>No hay entrenamiento en progreso</p>
+                        <p class="text-sm mt-2">Sube archivos y haz clic en "Entrenar Modelo"</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 bg-white/5 rounded-2xl p-6 border border-white/10">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <span>💾</span> Modelos Guardados
+                </h2>
+                <div id="models-list" class="grid md:grid-cols-3 gap-4">
+                    <div class="text-center py-8 text-gray-500 col-span-3">
+                        <p>Cargando modelos...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="content-generate" class="hidden">
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <span>✍️</span> Escribir Letra
+                    </h2>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Modelo de Voz</label>
+                        <select id="gen-voice" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500">
+                            <option value="">Sin voz específica</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Estilo Musical</label>
+                        <select id="gen-style" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500">
+                            <option value="">Sin estilo específico</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Duración (segundos)</label>
+                        <select id="gen-duration" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500">
+                            <option value="30" selected>30 segundos (prueba)</option>
+                            <option value="60">1 minuto</option>
+                            <option value="120">2 minutos</option>
+                            <option value="180">3 minutos</option>
+                            <option value="240">4 minutos</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Semilla (opcional)</label>
+                        <input type="number" id="gen-seed" placeholder="Aleatorio" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Letra de la canción</label>
+                        <textarea id="gen-lyrics" rows="8" placeholder="Escribe aquí la letra de tu canción..." class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500 resize-none placeholder-gray-400"></textarea>
+                    </div>
+
+                    <button onclick="generateSong()" id="btn-generate" class="w-full bg-purple-600 hover:bg-purple-700 py-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                        <span>🎵</span> Generar Canción
+                    </button>
+                </div>
+
+                <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <span>📊</span> Progreso de Generación
+                    </h2>
+                    <div id="gen-progress" class="hidden">
+                        <div class="mb-4">
+                            <div class="flex justify-between text-sm mb-2">
+                                <span id="gen-status">Generando...</span>
+                                <span id="gen-percent">0%</span>
+                            </div>
+                            <div class="h-3 bg-white/10 rounded-full overflow-hidden">
+                                <div id="gen-bar" class="progress-bar h-full bg-gradient-to-r from-green-500 to-cyan-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div id="gen-info" class="text-sm text-gray-400"></div>
+
+                        <div id="gen-result" class="mt-6 hidden">
+                            <audio id="gen-audio" controls class="w-full mt-4"></audio>
+                            <a id="gen-download" download class="mt-4 block text-center bg-green-600 hover:bg-green-700 py-2 rounded-lg transition-colors">
+                                ⬇️ Descargar MP3
+                            </a>
+                        </div>
+                    </div>
+                    <div id="gen-idle" class="text-center py-12 text-gray-500">
+                        <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                        </svg>
+                        <p>Escribe una letra y genera tu canción</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="content-restyle" class="hidden">
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <span>🔄</span> Re-estilizar Canción
+                    </h2>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Seleccionar Audio</label>
+                        <select id="restyle-source" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500">
+                            <option value="">Selecciona un archivo de Outputs</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Nuevo Estilo</label>
+                        <select id="restyle-target" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500">
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="restyle-preserve" checked class="accent-purple-600">
+                            <span class="text-sm">Preservar letra original</span>
+                        </label>
+                    </div>
+
+                    <div class="border-2 border-dashed border-white/20 rounded-lg p-6 text-center">
+                        <p class="text-sm text-gray-400">Arrastra un archivo de audio aquí</p>
+                        <p class="text-xs text-gray-500 mt-1">o selecciónalo de la lista de Outputs</p>
+                    </div>
+
+                    <button onclick="restyleSong()" id="btn-restyle" class="w-full mt-4 bg-cyan-600 hover:bg-cyan-700 py-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                        <span>🔄</span> Re-estilizar
+                    </button>
+                </div>
+
+                <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                    <h2 class="text-lg font-semibold mb-4">📊 Progreso</h2>
+                    <div id="restyle-progress" class="hidden">
+                        <div class="mb-4">
+                            <div class="flex justify-between text-sm mb-2">
+                                <span id="restyle-status">Procesando...</span>
+                                <span id="restyle-percent">0%</span>
+                            </div>
+                            <div class="h-3 bg-white/10 rounded-full overflow-hidden">
+                                <div id="restyle-bar" class="progress-bar h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="restyle-idle" class="text-center py-12 text-gray-500">
+                        <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <p>Selecciona un audio y estilo para re-estilizar</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="content-outputs" class="hidden">
+            <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                <h2 class="text-lg font-semibold mb-4 flex items-center justify-between">
+                    <span>📁</span> Archivos Generados
+                    <button onclick="loadOutputs()" class="text-sm bg-white/10 hover:bg-white/20 px-3 py-1 rounded transition-colors">
+                        🔄 Actualizar
+                    </button>
+                </h2>
+                <div id="outputs-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="text-center py-8 text-gray-500 col-span-3">
+                        <p>Cargando archivos...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_URL = '';
+
+        window.onerror = function(msg, url, line) {
+            console.error('JS Error:', msg, 'at line', line);
+        };
+
+        let selectedFiles = [];
+        let currentTrainingTask = null;
+        let currentGenTask = null;
+
+        console.log('Dashboard loading...');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('DOM ready, initializing...');
+            loadModels();
+            loadOutputs();
+            loadStyles();
+            startStatusPolling();
+
+            const fileInput = document.getElementById('file-input');
+            if (fileInput) {
+                console.log('File input found, attaching handler');
+                fileInput.addEventListener('change', function(e) {
+                    console.log('Files selected:', e.target.files.length);
+                    handleFileSelect(e);
+                });
+            } else {
+                console.error('File input not found!');
+            }
+        });
+
+        function showTab(tab) {
+            ['train', 'generate', 'restyle', 'outputs'].forEach(t => {
+                document.getElementById(`content-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).classList.remove('tab-active');
+                document.getElementById(`tab-${t}`).classList.add('text-gray-400');
+            });
+            document.getElementById(`content-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).classList.add('tab-active');
+            document.getElementById(`tab-${tab}`).classList.remove('text-gray-400');
+        }
+
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            selectedFiles = [...selectedFiles, ...files];
+            updateFileList();
+            updateTrainButton();
+            document.getElementById('file-count').textContent = `${selectedFiles.length} archivo${selectedFiles.length !== 1 ? 's' : ''} seleccionado${selectedFiles.length !== 1 ? 's' : ''}`;
+        }
+
+        function updateFileList() {
+            const list = document.getElementById('file-list');
+            if (selectedFiles.length === 0) {
+                list.innerHTML = '';
+                return;
+            }
+            list.innerHTML = selectedFiles.map((f, i) => `
+                <div class="flex items-center justify-between bg-white/5 rounded px-3 py-2 text-sm">
+                    <span class="truncate flex-1">${f.name}</span>
+                    <span class="text-gray-400 text-xs ml-2">${(f.size / 1024 / 1024).toFixed(1)} MB</span>
+                    <button onclick="removeFile(${i})" class="ml-2 text-red-400 hover:text-red-300">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFileList();
+            updateTrainButton();
+            document.getElementById('file-count').textContent = `${selectedFiles.length} archivo${selectedFiles.length !== 1 ? 's' : ''} seleccionado${selectedFiles.length !== 1 ? 's' : ''}`;
+        }
+
+        function updateTrainButton() {
+            const btn = document.getElementById('btn-train');
+            const name = document.getElementById('dataset-name').value.trim();
+            btn.disabled = selectedFiles.length < 3 || !name;
+        }
+
+        async function uploadAndTrain() {
+            const datasetName = document.getElementById('dataset-name').value.trim();
+            const trainType = document.querySelector('input[name="train-type"]:checked').value;
+
+            if (!datasetName) {
+                alert('Por favor, escribe un nombre para el dataset');
+                return;
+            }
+
+            const formData = new FormData();
+            selectedFiles.forEach(f => formData.append('files', f));
+
+            try {
+                document.getElementById('train-idle').classList.add('hidden');
+                document.getElementById('train-progress').classList.remove('hidden');
+                document.getElementById('train-status').textContent = 'Subiendo archivos...';
+                document.getElementById('train-percent').textContent = '0%';
+                document.getElementById('train-bar').style.width = '0%';
+
+                const uploadRes = await fetch(`/train/upload?dataset_name=${datasetName}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!uploadRes.ok) throw new Error('Error uploading files: ' + uploadRes.status);
+                const uploadData = await uploadRes.json();
+                console.log('Upload complete:', uploadData);
+
+                document.getElementById('train-status').textContent = 'Iniciando entrenamiento...';
+                document.getElementById('train-percent').textContent = '1%';
+
+                const trainRes = await fetch(`/train/start/${datasetName}?training_type=${trainType}`, {
+                    method: 'POST'
+                });
+
+                if (!trainRes.ok) throw new Error('Error starting training: ' + trainRes.status);
+                const trainData = await trainRes.json();
+                console.log('Training started:', trainData);
+                currentTrainingTask = trainData.task_id;
+                document.getElementById('train-status').textContent = 'Entrenando...';
+
+            } catch (err) {
+                console.error('Error:', err);
+                alert('Error: ' + err.message);
+                document.getElementById('train-idle').classList.remove('hidden');
+                document.getElementById('train-progress').classList.add('hidden');
+            }
+        }
+
+        async function loadModels() {
+            try {
+                const res = await fetch(`${API_URL}/models`);
+                const data = await res.json();
+
+                const voiceSelect = document.getElementById('gen-voice');
+                voiceSelect.innerHTML = '<option value="">Sin voz específica</option>';
+
+                data.voice_models.forEach(m => {
+                    const type = m.type === 'pretrained' ? '[Pre]' : '[Custom]';
+                    voiceSelect.innerHTML += `<option value="${m.name}">${type} ${m.name}</option>`;
+                });
+
+                document.getElementById('models-list').innerHTML = data.voice_models.map(m => `
+                    <div class="bg-white/5 rounded-lg p-4 border border-white/10">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-medium">${m.name}</span>
+                            <span class="text-xs px-2 py-1 rounded ${m.type === 'pretrained' ? 'bg-blue-500/30' : 'bg-purple-500/30'}">${m.type}</span>
+                        </div>
+                        <div class="text-sm text-gray-400">${m.size_mb || 0} MB</div>
+                    </div>
+                `).join('');
+
+            } catch (err) {
+                console.error('Error loading models:', err);
+            }
+        }
+
+        function loadStyles() {
+            const styles = [
+                {id: 'pop', name: 'Pop Latino'},
+                {id: 'reggaeton', name: 'Reggaetón'},
+                {id: 'flamenco', name: 'Flamenco'},
+                {id: 'bachata', name: 'Bachata'},
+                {id: 'salsa', name: 'Salsa'},
+                {id: 'rock', name: 'Rock'},
+                {id: 'reggae', name: 'Reggae'},
+                {id: 'cumbia', name: 'Cumbia'},
+                {id: 'ranchera', name: 'Ranchera'},
+                {id: 'trap', name: 'Trap Latino'}
+            ];
+
+            const styleSelect = document.getElementById('gen-style');
+            const restyleTarget = document.getElementById('restyle-target');
+
+            styles.forEach(s => {
+                styleSelect.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+                restyleTarget.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+            });
+        }
+
+        let currentGenTaskId = null;
+
+        async function generateSong() {
+            const lyrics = document.getElementById('gen-lyrics').value.trim();
+            if (!lyrics) {
+                alert('Por favor, escribe una letra');
+                return;
+            }
+
+            const voice = document.getElementById('gen-voice').value;
+            const style = document.getElementById('gen-style').value;
+            const duration = parseInt(document.getElementById('gen-duration').value);
+            const seed = document.getElementById('gen-seed').value || null;
+
+            document.getElementById('gen-idle').classList.add('hidden');
+            document.getElementById('gen-progress').classList.remove('hidden');
+            document.getElementById('gen-result').classList.add('hidden');
+            document.getElementById('gen-status').textContent = 'Iniciando...';
+            document.getElementById('gen-percent').textContent = '0%';
+            document.getElementById('gen-bar').style.width = '0%';
+
+            try {
+                const res = await fetch(`/generate`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({lyrics, voice_model: voice || null, style_model: style || null, duration, seed: seed ? parseInt(seed) : null})
+                });
+
+                if (!res.ok) throw new Error('Error: ' + res.status);
+                const data = await res.json();
+                currentGenTaskId = data.task_id;
+                document.getElementById('gen-status').textContent = 'Generando...';
+
+            } catch (err) {
+                alert('Error: ' + err.message);
+                document.getElementById('gen-idle').classList.remove('hidden');
+                document.getElementById('gen-progress').classList.add('hidden');
+            }
+        }
+
+        async function pollGenerationStatus() {
+            if (!currentGenTaskId) return;
+
+            try {
+                const res = await fetch(`/generate/status/${currentGenTaskId}`);
+                const data = await res.json();
+
+                document.getElementById('gen-status').textContent = data.message || data.status;
+                document.getElementById('gen-percent').textContent = Math.round(data.progress || 0) + '%';
+                document.getElementById('gen-bar').style.width = (data.progress || 0) + '%';
+
+                if (data.status === 'completed') {
+                    currentGenTaskId = null;
+                    document.getElementById('gen-result').classList.remove('hidden');
+                    const audio = document.getElementById('gen-audio');
+                    audio.src = `/outputs/${data.output_path.split('/').pop()}`;
+                    const download = document.getElementById('gen-download');
+                    download.href = `/outputs/${data.output_path.split('/').pop()}`;
+                    document.getElementById('gen-idle').classList.remove('hidden');
+                    document.getElementById('gen-progress').classList.add('hidden');
+                } else if (data.status === 'failed') {
+                    currentGenTaskId = null;
+                    alert('Error: ' + (data.error || 'Generación fallida'));
+                }
+            } catch (err) {
+                console.error('Error polling:', err);
+            }
+        }
+
+        setInterval(pollGenerationStatus, 2000);
+
+        async function loadOutputs() {
+            try {
+                const res = await fetch(`${API_URL}/outputs`);
+                const data = await res.json();
+
+                if (data.outputs.length === 0) {
+                    document.getElementById('outputs-list').innerHTML = '<p class="text-center py-8 text-gray-500 col-span-3">No hay archivos generados todavía</p>';
+                    return;
+                }
+
+                document.getElementById('outputs-list').innerHTML = data.outputs.map(o => `
+                    <div class="bg-white/5 rounded-lg p-4 border border-white/10">
+                        <div class="font-medium mb-2 truncate">${o.name}</div>
+                        <div class="text-sm text-gray-400 mb-3">${o.size_mb} MB</div>
+                        <div class="flex gap-2">
+                            <audio src="${API_URL}/outputs/${o.name}" controls class="w-full h-8"></audio>
+                            <a href="${API_URL}/outputs/${o.name}" download class="bg-green-600 hover:bg-green-700 px-3 py-1 rounded text-sm">⬇</a>
+                        </div>
+                    </div>
+                `).join('');
+
+                const restyleSource = document.getElementById('restyle-source');
+                restyleSource.innerHTML = '<option value="">Selecciona un archivo de Outputs</option>';
+                data.outputs.forEach(o => {
+                    restyleSource.innerHTML += `<option value="${o.name}">${o.name}</option>`;
+                });
+
+            } catch (err) {
+                console.error('Error loading outputs:', err);
+            }
+        }
+
+        async function restyleSong() {
+            const source = document.getElementById('restyle-source').value;
+            const target = document.getElementById('restyle-target').value;
+            const preserve = document.getElementById('restyle-preserve').checked;
+
+            if (!source) {
+                alert('Selecciona un archivo de audio');
+                return;
+            }
+
+            document.getElementById('restyle-idle').classList.add('hidden');
+            document.getElementById('restyle-progress').classList.remove('hidden');
+
+            try {
+                const res = await fetch(`${API_URL}/restyle`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({source_audio: source, target_style: target, preserve_lyrics: preserve})
+                });
+
+                if (!res.ok) throw new Error('Error starting restyle');
+
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        function startStatusPolling() {
+            setInterval(async () => {
+                if (currentTrainingTask) {
+                    try {
+                        const res = await fetch(`/train/status/${currentTrainingTask}`);
+                        const data = await res.json();
+                        console.log('Training status:', data);
+
+                        if (data.status === 'unknown') {
+                            document.getElementById('train-status').textContent = 'Esperando...';
+                        } else {
+                            document.getElementById('train-status').textContent = data.message || data.status;
+                        }
+                        document.getElementById('train-percent').textContent = Math.round(data.progress || 0) + '%';
+                        document.getElementById('train-bar').style.width = (data.progress || 0) + '%';
+
+                        if (data.epoch) {
+                            document.getElementById('train-info').textContent = `Época ${data.epoch}/${data.total_epochs} - Loss: ${data.loss || 'N/A'}`;
+                        }
+
+                        if (data.status === 'completed') {
+                            currentTrainingTask = null;
+                            loadModels();
+                            document.getElementById('train-info').textContent = '¡Entrenamiento completado!';
+                            document.getElementById('train-progress').classList.add('hidden');
+                            document.getElementById('train-idle').classList.remove('hidden');
+                        } else if (data.status === 'failed') {
+                            currentTrainingTask = null;
+                            document.getElementById('train-info').textContent = 'Error: ' + (data.error || 'Desconocido');
+                        }
+                    } catch (err) {
+                        console.error('Error polling:', err);
+                    }
+                }
+
+                try {
+                    const res = await fetch('/health');
+                    const data = await res.json();
+                    document.getElementById('status-indicator').innerHTML = `
+                        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                        <span>API Conectada</span>
+                    `;
+                } catch (err) {
+                    document.getElementById('status-indicator').innerHTML = `
+                        <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                        <span>API Desconectada</span>
+                    `;
+                }
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
